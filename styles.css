@@ -1,0 +1,10 @@
+.quick-screenshot-settings h2 {
+  margin-top: 1.6em;
+}
+
+.quick-screenshot-modal-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}

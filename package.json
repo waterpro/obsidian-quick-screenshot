@@ -1,0 +1,33 @@
+{
+  "name": "obsidian-quick-screenshot",
+  "version": "0.1.0",
+  "description": "Obsidian desktop plugin: cross-app screenshots with a configurable global hotkey, region selection, annotation, note insertion, saving and clipboard copy.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "screenshot",
+    "capture",
+    "annotation"
+  ],
+  "author": "waterpro",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waterpro/obsidian-quick-screenshot.git"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
