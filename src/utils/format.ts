@@ -26,10 +26,31 @@ export function formatFilenamePattern(pattern: string, date: Date): string {
 }
 
 /** Characters that break Windows file names or Obsidian wiki/markdown links. */
-const ILLEGAL_NAME_CHARS = /[<>:"/\\|?*#^[\]\u0000-\u001f]/g;
+const ILLEGAL_NAME_CHARS = new Set([
+  "<",
+  ">",
+  ":",
+  '"',
+  "/",
+  "\\",
+  "|",
+  "?",
+  "*",
+  "#",
+  "^",
+  "[",
+  "]",
+]);
+
+function isIllegalNameChar(char: string): boolean {
+  return char.charCodeAt(0) < 32 || ILLEGAL_NAME_CHARS.has(char);
+}
 
 export function sanitizeFilename(input: string): string {
-  let name = input.replace(ILLEGAL_NAME_CHARS, "-");
+  let name = "";
+  for (const char of input) {
+    name += isIllegalNameChar(char) ? "-" : char;
+  }
   name = name.replace(/\s+/g, " ").trim();
   name = name.replace(/[. ]+$/g, "");
   if (!name) {

@@ -336,3 +336,8 @@ body.tool-text #sel {
   resize: none;
   cursor: text;
 }
+
+.qs-textarea-measuring {
+  width: 1px !important;
+  height: auto !important;
+}

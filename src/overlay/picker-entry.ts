@@ -38,30 +38,37 @@ const COLORS = [
 ];
 const WIDTHS = [2, 4, 6, 8, 12];
 
-const svg = (body: string): string =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-
-const ICONS = {
-  rect: svg('<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/>'),
-  ellipse: svg('<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>'),
-  arrow: svg('<path d="M5 19L19 5"/><path d="M19 5h-7"/><path d="M19 5v7"/>'),
-  pen: svg('<path d="M4 20l1.5-5L16 4.5l3.5 3.5L9 18.5 4 20z"/><path d="M13.5 7L17 10.5"/>'),
-  text: svg('<path d="M5 6h14"/><path d="M12 6v13"/><path d="M9 19h6"/>'),
-  mosaic: svg(
+const ICON_BODIES = {
+  rect: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/>',
+  ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',
+  arrow: '<path d="M5 19L19 5"/><path d="M19 5h-7"/><path d="M19 5v7"/>',
+  pen: '<path d="M4 20l1.5-5L16 4.5l3.5 3.5L9 18.5 4 20z"/><path d="M13.5 7L17 10.5"/>',
+  text: '<path d="M5 6h14"/><path d="M12 6v13"/><path d="M9 19h6"/>',
+  mosaic:
     '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
-  ),
-  undo: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>'),
-  redo: svg('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>'),
-  trash: svg('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>'),
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>',
+  trash:
+    '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
 };
 
-const TOOL_ENTRIES: ReadonlyArray<{ tool: DrawTool; icon: string; label: OverlayKey; key: string }> = [
-  { tool: "rect", icon: ICONS.rect, label: "toolRect", key: "R" },
-  { tool: "ellipse", icon: ICONS.ellipse, label: "toolEllipse", key: "O" },
-  { tool: "arrow", icon: ICONS.arrow, label: "toolArrow", key: "A" },
-  { tool: "pen", icon: ICONS.pen, label: "toolPen", key: "P" },
-  { tool: "text", icon: ICONS.text, label: "toolText", key: "T" },
-  { tool: "mosaic", icon: ICONS.mosaic, label: "toolMosaic", key: "M" },
+type IconName = keyof typeof ICON_BODIES;
+
+function createIcon(name: IconName): SVGSVGElement {
+  const markup =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    `${ICON_BODIES[name]}</svg>`;
+  const parsed = new DOMParser().parseFromString(markup, "image/svg+xml");
+  return document.importNode(parsed.documentElement, true) as unknown as SVGSVGElement;
+}
+
+const TOOL_ENTRIES: ReadonlyArray<{ tool: DrawTool; icon: IconName; label: OverlayKey; key: string }> = [
+  { tool: "rect", icon: "rect", label: "toolRect", key: "R" },
+  { tool: "ellipse", icon: "ellipse", label: "toolEllipse", key: "O" },
+  { tool: "arrow", icon: "arrow", label: "toolArrow", key: "A" },
+  { tool: "pen", icon: "pen", label: "toolPen", key: "P" },
+  { tool: "text", icon: "text", label: "toolText", key: "T" },
+  { tool: "mosaic", icon: "mosaic", label: "toolMosaic", key: "M" },
 ];
 
 const TOOL_CURSOR_BODIES: Record<DrawTool, string> = {
@@ -121,13 +128,24 @@ function mustGet<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
-function makeButton(html: string, title: string): HTMLButtonElement {
+function createButton(title: string): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.tabIndex = -1;
-  button.innerHTML = html;
   button.title = title;
   button.setAttribute("aria-label", title);
+  return button;
+}
+
+function makeIconButton(icon: IconName, title: string): HTMLButtonElement {
+  const button = createButton(title);
+  button.appendChild(createIcon(icon));
+  return button;
+}
+
+function makeTextButton(label: string, title = label): HTMLButtonElement {
+  const button = createButton(title);
+  button.textContent = label;
   return button;
 }
 
@@ -135,6 +153,11 @@ function makeSeparator(): HTMLSpanElement {
   const sep = document.createElement("span");
   sep.className = "qs-sep";
   return sep;
+}
+
+function targetElement(event: Event): Element | null {
+  const target = event.target as Element | null;
+  return target && typeof target.closest === "function" ? target : null;
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number): Promise<Blob> {
@@ -156,7 +179,13 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number):
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("read-failed"));
+      }
+    };
     reader.onerror = () => reject(reader.error ?? new Error("read-failed"));
     reader.readAsDataURL(blob);
   });
@@ -201,7 +230,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
   for (let i = 0; i < binary.length; i += 1) {
     bytes[i] = binary.charCodeAt(i);
   }
-  const imageBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const imageBuffer = bytes.buffer;
   const bitmap = await createImageBitmap(new Blob([imageBuffer], { type: payload.mime }));
   baseCanvas.width = bitmap.width;
   baseCanvas.height = bitmap.height;
@@ -229,36 +258,35 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
 
   const toolButtons = new Map<DrawTool, HTMLButtonElement>();
   for (const entry of TOOL_ENTRIES) {
-    const button = makeButton(entry.icon, `${t(entry.label)} (${entry.key})`);
+    const button = makeIconButton(entry.icon, `${t(entry.label)} (${entry.key})`);
     button.dataset.tool = entry.tool;
     toolButtons.set(entry.tool, button);
     toolbar.appendChild(button);
   }
   toolbar.appendChild(makeSeparator());
 
-  const undoBtn = makeButton(ICONS.undo, `${t("undo")} (Ctrl+Z)`);
+  const undoBtn = makeIconButton("undo", `${t("undo")} (Ctrl+Z)`);
   undoBtn.dataset.action = "undo";
   toolbar.appendChild(undoBtn);
 
-  const redoBtn = makeButton(ICONS.redo, `${t("redo")} (Ctrl+Shift+Z)`);
+  const redoBtn = makeIconButton("redo", `${t("redo")} (Ctrl+Shift+Z)`);
   redoBtn.dataset.action = "redo";
   toolbar.appendChild(redoBtn);
 
-  const clearBtn = makeButton(ICONS.trash, t("clear"));
+  const clearBtn = makeIconButton("trash", t("clear"));
   clearBtn.dataset.action = "clear";
   toolbar.appendChild(clearBtn);
   toolbar.appendChild(makeSeparator());
 
-  const colorBtn = makeButton('<span class="qs-color-dot"></span>', t("color"));
+  const colorBtn = createButton(t("color"));
   colorBtn.dataset.action = "color";
+  const colorDot = document.createElement("span");
+  colorDot.className = "qs-color-dot";
+  colorBtn.appendChild(colorDot);
   toolbar.appendChild(colorBtn);
-  const colorDot = colorBtn.querySelector<HTMLElement>(".qs-color-dot");
-  if (!colorDot) {
-    throw new Error("overlay-missing-color-dot");
-  }
   colorDot.style.background = color;
 
-  const widthBtn = makeButton(String(width), t("width"));
+  const widthBtn = makeTextButton(String(width), t("width"));
   widthBtn.dataset.action = "width";
   widthBtn.classList.add("qs-width-btn");
   toolbar.appendChild(widthBtn);
@@ -266,12 +294,9 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
 
   const actionButtons: HTMLButtonElement[] = [];
   const makeActionButton = (label: string, action: string, className: string): HTMLButtonElement => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.tabIndex = -1;
+    const button = makeTextButton(label);
     button.className = className;
     button.dataset.action = action;
-    button.textContent = label;
     actionButtons.push(button);
     return button;
   };
@@ -281,14 +306,14 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
   toolbar.appendChild(makeActionButton(t("cancel"), "cancel", "qs-text-btn"));
 
   for (const swatchColor of COLORS) {
-    const swatch = makeButton("", swatchColor);
+    const swatch = createButton(swatchColor);
     swatch.className = "qs-swatch";
     swatch.dataset.color = swatchColor;
     swatch.style.background = swatchColor;
     palette.appendChild(swatch);
   }
   for (const optionWidth of WIDTHS) {
-    const option = makeButton("", String(optionWidth));
+    const option = createButton(String(optionWidth));
     option.className = "qs-width-option";
     option.dataset.width = String(optionWidth);
     const dot = document.createElement("i");
@@ -322,9 +347,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
   }
 
   function syncColorUi(): void {
-    if (colorDot) {
-      colorDot.style.background = color;
-    }
+    colorDot.style.background = color;
     for (const child of Array.from(palette.children)) {
       child.classList.toggle("active", (child as HTMLElement).dataset.color?.toLowerCase() === color.toLowerCase());
     }
@@ -431,10 +454,12 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     editing = state;
 
     const fit = (): void => {
-      textarea.style.height = "auto";
-      textarea.style.height = `${Math.max(20, textarea.scrollHeight)}px`;
-      textarea.style.width = "1px";
-      textarea.style.width = `${Math.max(40, textarea.scrollWidth + 4)}px`;
+      textarea.classList.add("qs-textarea-measuring");
+      const nextHeight = Math.max(20, textarea.scrollHeight);
+      const nextWidth = Math.max(40, textarea.scrollWidth + 4);
+      textarea.classList.remove("qs-textarea-measuring");
+      textarea.style.height = `${nextHeight}px`;
+      textarea.style.width = `${nextWidth}px`;
     };
 
     textarea.addEventListener("input", fit);
@@ -621,7 +646,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
 
   toolbar.addEventListener("click", (event) => {
     event.stopPropagation();
-    const target = event.target instanceof Element ? event.target : null;
+    const target = targetElement(event);
     const button = target?.closest<HTMLButtonElement>("button");
     if (!button || button.disabled) {
       return;
@@ -682,7 +707,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
 
   palette.addEventListener("click", (event) => {
     event.stopPropagation();
-    const target = event.target instanceof Element ? event.target : null;
+    const target = targetElement(event);
     const swatch = target?.closest<HTMLElement>(".qs-swatch");
     if (!swatch?.dataset.color) {
       return;
@@ -694,7 +719,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
 
   widths.addEventListener("click", (event) => {
     event.stopPropagation();
-    const target = event.target instanceof Element ? event.target : null;
+    const target = targetElement(event);
     const option = target?.closest<HTMLElement>(".qs-width-option");
     if (!option?.dataset.width) {
       return;
@@ -708,7 +733,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     if (finished || exporting) {
       return;
     }
-    const target = event.target instanceof Element ? event.target : null;
+    const target = targetElement(event);
     if (target && (target.closest(".qs-ui") || target.closest(".qs-textarea"))) {
       return;
     }

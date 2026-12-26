@@ -1,4 +1,4 @@
-import { App, getLanguage, Modal, Notice, Plugin } from "obsidian";
+import { App, getLanguage, Modal, Notice, Plugin, requireApiVersion } from "obsidian";
 import { CaptureError, captureDisplay, type CaptureSession } from "./capture";
 import {
   getElectronRemote,
@@ -75,7 +75,8 @@ export default class QuickScreenshotPlugin extends Plugin {
   }
 
   applyLanguage(): void {
-    const language = resolveLanguage(this.settings.uiLanguage, getLanguage());
+    const obsidianLanguage = requireApiVersion("1.8.7") ? getLanguage() : "en";
+    const language = resolveLanguage(this.settings.uiLanguage, obsidianLanguage);
     this.translator = createTranslator(language);
   }
 
@@ -175,7 +176,8 @@ export default class QuickScreenshotPlugin extends Plugin {
 
   private buildOverlayPayload(session: CaptureSession): OverlayPayload {
     const parsed = parseDataUrl(session.dataUrl);
-    const language = resolveLanguage(this.settings.uiLanguage, getLanguage());
+    const obsidianLanguage = requireApiVersion("1.8.7") ? getLanguage() : "en";
+    const language = resolveLanguage(this.settings.uiLanguage, obsidianLanguage);
     return {
       base64: parsed.base64,
       mime: parsed.mime || session.mime,

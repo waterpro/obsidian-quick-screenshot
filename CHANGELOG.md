@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-26
+
+- Privacy and security review fixes: the clipboard fallback now decodes the image locally instead of using `fetch`; the capture toolbar no longer uses `innerHTML`; the capture window has a restrictive Content Security Policy; regular expressions no longer contain raw control characters.
+- Guarded the Obsidian 1.8.7 `getLanguage` API with `requireApiVersion` so the minimum supported version remains 1.5.7.
+- Expanded the privacy and data-handling disclosures in both READMEs.
+
 ## 0.2.0 — 2026-12-26
 
 - Replaced the "Hide Obsidian before capture" setting with a second global hotkey.

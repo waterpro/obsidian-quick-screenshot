@@ -73,7 +73,6 @@ export class QuickScreenshotSettingTab extends PluginSettingTab {
         slider
           .setLimits(0, 5000, 50)
           .setValue(settings.captureDelayMs)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             settings.captureDelayMs = value;
             await this.plugin.saveSettings();
@@ -172,7 +171,6 @@ export class QuickScreenshotSettingTab extends PluginSettingTab {
         slider
           .setLimits(10, 100, 1)
           .setValue(settings.imageQuality)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             settings.imageQuality = value;
             await this.plugin.saveSettings();
@@ -215,7 +213,6 @@ export class QuickScreenshotSettingTab extends PluginSettingTab {
         slider
           .setLimits(1, 12, 1)
           .setValue(settings.annotWidth)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             settings.annotWidth = value;
             await this.plugin.saveSettings();

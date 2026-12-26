@@ -21,7 +21,6 @@ Quick Screenshot is a lightweight Obsidian desktop plugin for taking screenshots
 
 - Obsidian desktop **1.5.7** or newer (Windows, macOS, or Linux).
 - macOS requires Screen Recording permission for Obsidian (see [Platform notes](#platform-notes)).
-- The plugin is not yet listed in the Obsidian Community Plugins directory; install it manually as described below.
 
 ## Installation
 
@@ -122,7 +121,13 @@ Saved files get a unique name so existing files are never overwritten. The defau
 
 ## Privacy
 
-Screenshots are processed locally and written only to the location you configure (or to the system clipboard). The plugin makes no network requests and collects no telemetry.
+- Screenshots are captured only when you press a hotkey or run a command. The plugin does not record the screen in the background.
+- Images are processed locally and are written only to the destination you select: Obsidian's attachment folder, a folder inside the vault, a system folder you configure, or the system clipboard.
+- Saving to a **system folder** writes outside the vault to the exact absolute path you configure. The plugin writes only the screenshot file there and checks that its chosen file name does not already exist; it does not read or list other files.
+- The plugin makes no network requests, sends no telemetry, and does not read the clipboard. Clipboard access is write-only (copying a screenshot).
+- The capture overlay runs with JavaScript Node.js integration disabled, context isolation enabled, and a restrictive Content Security Policy.
+- The plugin's settings are stored by Obsidian in the vault's plugin `data.json`.
+- On macOS, Obsidian needs Screen Recording permission for capture to work.
 
 ## Development
 

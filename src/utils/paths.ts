@@ -4,6 +4,17 @@ export type VaultFolderValidation =
   | { ok: true; folder: string }
   | { ok: false; reason: VaultFolderInvalidReason };
 
+const INVALID_SEGMENT_CHARS = new Set(["<", ">", ":", '"', "|", "?", "*"]);
+
+function hasInvalidSegmentChar(segment: string): boolean {
+  for (const char of segment) {
+    if (char.charCodeAt(0) < 32 || INVALID_SEGMENT_CHARS.has(char)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Validates a vault-relative folder path. Returns the normalized folder ("" for vault root).
  */
@@ -25,7 +36,7 @@ export function validateVaultFolder(input: string): VaultFolderValidation {
     if (segment === "..") {
       return { ok: false, reason: "traversal" };
     }
-    if (/[<>:"|?*\u0000-\u001f]/.test(segment)) {
+    if (hasInvalidSegmentChar(segment)) {
       return { ok: false, reason: "invalid" };
     }
     parts.push(segment);
