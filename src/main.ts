@@ -18,12 +18,17 @@ import {
 import type { OverlayPayload, OverlayResult } from "./types/overlay";
 import { parseDataUrl } from "./utils/format";
 
+interface HotkeyBinding {
+  accelerator: string;
+  hideObsidian: boolean;
+}
+
 export default class QuickScreenshotPlugin extends Plugin {
   settings: QuickScreenshotSettings = { ...DEFAULT_SETTINGS };
 
   private translator: Translator = createTranslator("en");
   private capturing = false;
-  private registeredHotkey: string | null = null;
+  private registeredHotkeys: HotkeyBinding[] = [];
   private captureSession: CaptureSession | null = null;
   private overlayWindow: ElectronBrowserWindowInstance | null = null;
 
@@ -45,12 +50,12 @@ export default class QuickScreenshotPlugin extends Plugin {
         void this.captureFlow(true);
       },
     });
-    this.applyGlobalHotkey(false);
+    this.applyGlobalHotkeys(false);
   }
 
   onunload(): void {
     try {
-      this.releaseHotkey();
+      this.releaseHotkeys();
     } catch {
       // Ignore cleanup errors during unload.
     }
@@ -82,55 +87,76 @@ export default class QuickScreenshotPlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
-  applyGlobalHotkey(announce: boolean): void {
-    const remote = getElectronRemote();
-    const desired = this.settings.globalHotkeyEnabled ? this.settings.globalHotkey.trim() : "";
-
-    if (this.registeredHotkey && this.registeredHotkey !== desired) {
-      this.releaseHotkey();
+  applyGlobalHotkeys(announce: boolean): void {
+    const desired: HotkeyBinding[] = [];
+    if (this.settings.globalHotkeyEnabled) {
+      const keepVisible = this.settings.globalHotkey.trim();
+      const hideObsidian = this.settings.globalHotkeyHide.trim();
+      if (keepVisible) {
+        desired.push({ accelerator: keepVisible, hideObsidian: false });
+      }
+      if (hideObsidian) {
+        desired.push({ accelerator: hideObsidian, hideObsidian: true });
+      }
     }
-    if (!desired) {
+    const unchanged =
+      desired.length === this.registeredHotkeys.length &&
+      desired.every(
+        (binding, index) =>
+          this.registeredHotkeys[index].accelerator === binding.accelerator &&
+          this.registeredHotkeys[index].hideObsidian === binding.hideObsidian,
+      );
+    if (unchanged) {
       return;
     }
+
+    this.releaseHotkeys();
+    if (desired.length === 0) {
+      return;
+    }
+    const remote = getElectronRemote();
     if (!remote) {
       if (announce) {
         new Notice(this.t("notice.electronUnavailable"), 8000);
       }
       return;
     }
-    if (this.registeredHotkey === desired) {
-      return;
-    }
 
-    let success = false;
-    try {
-      success = remote.globalShortcut.register(desired, () => {
-        void this.captureFlow(false);
-      });
-    } catch {
-      success = false;
+    const registered: HotkeyBinding[] = [];
+    for (const binding of desired) {
+      let success = false;
+      try {
+        success = remote.globalShortcut.register(binding.accelerator, () => {
+          void this.captureFlow(binding.hideObsidian);
+        });
+      } catch {
+        success = false;
+      }
+      if (success) {
+        registered.push(binding);
+      } else if (announce) {
+        new Notice(this.t("notice.hotkeyFailed", { accelerator: binding.accelerator }), 8000);
+      }
     }
-    if (success) {
-      this.registeredHotkey = desired;
-    } else if (announce) {
-      new Notice(this.t("notice.hotkeyFailed", { accelerator: desired }), 8000);
-    }
+    this.registeredHotkeys = registered;
   }
 
-  private releaseHotkey(): void {
-    const accelerator = this.registeredHotkey;
-    this.registeredHotkey = null;
-    if (!accelerator) {
+  private releaseHotkeys(): void {
+    const bindings = this.registeredHotkeys;
+    this.registeredHotkeys = [];
+    if (bindings.length === 0) {
       return;
     }
     const remote = getElectronRemote();
     if (!remote) {
       return;
     }
-    try {
-      remote.globalShortcut.unregister(accelerator);
-    } catch {
-      // Shortcut may have been unregistered externally.
+    for (const binding of bindings) {
+      try {
+        remote.globalShortcut.unregister(binding.accelerator);
+      } catch {
+        // Shortcut may have been unregistered externally.
+      }
     }
   }
 
@@ -164,7 +190,7 @@ export default class QuickScreenshotPlugin extends Plugin {
     };
   }
 
-  async captureFlow(forceHideObsidian: boolean): Promise<void> {
+  async captureFlow(hideObsidian: boolean): Promise<void> {
     if (this.capturing) {
       new Notice(this.t("notice.busy"));
       return;
@@ -184,7 +210,7 @@ export default class QuickScreenshotPlugin extends Plugin {
     this.capturing = true;
     try {
       const session = await captureDisplay({
-        hideObsidianWindows: forceHideObsidian || this.settings.hideObsidianBeforeCapture,
+        hideObsidianWindows: hideObsidian,
         delayMs: this.settings.captureDelayMs,
       });
       this.captureSession = session;

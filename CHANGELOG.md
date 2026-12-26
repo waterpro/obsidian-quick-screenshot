@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — 2026-12-26
+
+- Replaced the "Hide Obsidian before capture" setting with a second global hotkey.
+- The two global hotkeys default to `Alt+Shift+S` (keep Obsidian visible) and `Alt+Shift+H` (hide Obsidian windows before capture); both are configurable.
+- Added a persistent toolbar at the top center of the capture window with all annotation tool icons and active-tool highlighting.
+- Each annotation tool now shows its own cursor while active.
+- Tool selection now works before selecting a region.
+- Capture delay defaults to 0 ms and is adjustable from 0–5000 ms in 50 ms steps.
+- Fixed the capture toolbar missing its styling class.
+
 ## 0.1.0 — 2026-12-26
 
 Initial release.

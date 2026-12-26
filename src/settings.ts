@@ -34,13 +34,13 @@ export class QuickScreenshotSettingTab extends PluginSettingTab {
         toggle.setValue(settings.globalHotkeyEnabled).onChange(async (value) => {
           settings.globalHotkeyEnabled = value;
           await this.plugin.saveSettings();
-          this.plugin.applyGlobalHotkey(true);
+          this.plugin.applyGlobalHotkeys(true);
         }),
       );
 
     new Setting(containerEl)
-      .setName(t("settings.globalHotkey"))
-      .setDesc(t("settings.globalHotkeyDesc"))
+      .setName(t("settings.globalHotkeyShow"))
+      .setDesc(t("settings.globalHotkeyShowDesc"))
       .addText((text) => {
         text.setPlaceholder("Alt+Shift+S").setValue(settings.globalHotkey);
         text.onChange(async (value) => {
@@ -48,7 +48,21 @@ export class QuickScreenshotSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         });
         text.inputEl.addEventListener("blur", () => {
-          this.plugin.applyGlobalHotkey(true);
+          this.plugin.applyGlobalHotkeys(true);
+        });
+      });
+
+    new Setting(containerEl)
+      .setName(t("settings.globalHotkeyHide"))
+      .setDesc(t("settings.globalHotkeyHideDesc"))
+      .addText((text) => {
+        text.setPlaceholder("Alt+Shift+H").setValue(settings.globalHotkeyHide);
+        text.onChange(async (value) => {
+          settings.globalHotkeyHide = value.trim();
+          await this.plugin.saveSettings();
+        });
+        text.inputEl.addEventListener("blur", () => {
+          this.plugin.applyGlobalHotkeys(true);
         });
       });
 
@@ -57,23 +71,13 @@ export class QuickScreenshotSettingTab extends PluginSettingTab {
       .setDesc(t("settings.captureDelayDesc"))
       .addSlider((slider) =>
         slider
-          .setLimits(0, 5000, 100)
+          .setLimits(0, 5000, 50)
           .setValue(settings.captureDelayMs)
           .setDynamicTooltip()
           .onChange(async (value) => {
             settings.captureDelayMs = value;
             await this.plugin.saveSettings();
           }),
-      );
-
-    new Setting(containerEl)
-      .setName(t("settings.hideObsidian"))
-      .setDesc(t("settings.hideObsidianDesc"))
-      .addToggle((toggle) =>
-        toggle.setValue(settings.hideObsidianBeforeCapture).onChange(async (value) => {
-          settings.hideObsidianBeforeCapture = value;
-          await this.plugin.saveSettings();
-        }),
       );
 
     new Setting(containerEl).setName(t("settings.output")).setHeading();

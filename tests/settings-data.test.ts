@@ -12,6 +12,7 @@ describe("normalizeSettings", () => {
     const normalized = normalizeSettings({
       ...DEFAULT_SETTINGS,
       globalHotkey: "  Ctrl+Shift+X  ",
+      globalHotkeyHide: "  Ctrl+Shift+Y  ",
       defaultAction: "save",
       saveMode: "vault-folder",
       imageFormat: "webp",
@@ -20,6 +21,7 @@ describe("normalizeSettings", () => {
       annotWidth: 6,
     });
     expect(normalized.globalHotkey).toBe("Ctrl+Shift+X");
+    expect(normalized.globalHotkeyHide).toBe("Ctrl+Shift+Y");
     expect(normalized.defaultAction).toBe("save");
     expect(normalized.saveMode).toBe("vault-folder");
     expect(normalized.imageFormat).toBe("webp");
@@ -42,7 +44,7 @@ describe("normalizeSettings", () => {
       filenamePattern: "   ",
       globalHotkeyEnabled: "yes",
     });
-    expect(normalized.captureDelayMs).toBe(10000);
+    expect(normalized.captureDelayMs).toBe(5000);
     expect(normalized.imageQuality).toBe(10);
     expect(normalized.annotWidth).toBe(1);
     expect(normalized.annotColor).toBe(DEFAULT_SETTINGS.annotColor);
@@ -53,5 +55,14 @@ describe("normalizeSettings", () => {
     expect(normalized.uiLanguage).toBe(DEFAULT_SETTINGS.uiLanguage);
     expect(normalized.filenamePattern).toBe(DEFAULT_SETTINGS.filenamePattern);
     expect(normalized.globalHotkeyEnabled).toBe(DEFAULT_SETTINGS.globalHotkeyEnabled);
+  });
+
+  it("drops the retired hide-before-capture option and defaults the hide hotkey", () => {
+    const normalized = normalizeSettings({
+      globalHotkey: "Alt+Shift+S",
+      hideObsidianBeforeCapture: true,
+    });
+    expect("hideObsidianBeforeCapture" in normalized).toBe(false);
+    expect(normalized.globalHotkeyHide).toBe(DEFAULT_SETTINGS.globalHotkeyHide);
   });
 });

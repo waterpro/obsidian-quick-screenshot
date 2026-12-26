@@ -30,17 +30,18 @@ const en = {
   "modal.permissionOpen": "Open System Settings",
   "modal.permissionClose": "Close",
   "settings.trigger": "Capture",
-  "settings.globalHotkeyEnabled": "Global hotkey",
+  "settings.globalHotkeyEnabled": "Global hotkeys",
   "settings.globalHotkeyEnabledDesc":
-    "Register a system-wide shortcut that works while Obsidian is running in the background.",
-  "settings.globalHotkey": "Shortcut",
-  "settings.globalHotkeyDesc":
-    "Electron accelerator syntax, for example Alt+Shift+S or CommandOrControl+Shift+S. Leave empty to disable.",
+    "Register two system-wide shortcuts that also work while Obsidian is running in the background.",
+  "settings.globalHotkeyShow": "Shortcut — keep Obsidian visible",
+  "settings.globalHotkeyShowDesc":
+    "Electron accelerator syntax, for example Alt+Shift+S. Takes a screenshot with Obsidian windows still visible. Leave empty to disable this shortcut.",
+  "settings.globalHotkeyHide": "Shortcut — hide Obsidian",
+  "settings.globalHotkeyHideDesc":
+    "Electron accelerator syntax, for example Alt+Shift+H. Temporarily hides Obsidian windows so the windows behind them can be captured. Leave empty to disable this shortcut.",
   "settings.captureDelay": "Capture delay",
-  "settings.captureDelayDesc": "Wait this long (in milliseconds) before capturing the screen.",
-  "settings.hideObsidian": "Hide Obsidian before capture",
-  "settings.hideObsidianDesc":
-    "Temporarily hide Obsidian windows so the windows behind them can be captured.",
+  "settings.captureDelayDesc":
+    "Wait this long (in milliseconds) before capturing the screen. 0 captures immediately and is the default.",
   "settings.output": "Output",
   "settings.defaultAction": "Default action",
   "settings.defaultActionDesc": "What happens when you confirm a screenshot with Enter.",
@@ -113,14 +114,15 @@ const zh: Record<MessageKey, string> = {
   "modal.permissionClose": "关闭",
   "settings.trigger": "触发方式",
   "settings.globalHotkeyEnabled": "全局快捷键",
-  "settings.globalHotkeyEnabledDesc": "注册系统级快捷键，Obsidian 在后台运行时也可触发。",
-  "settings.globalHotkey": "快捷键",
-  "settings.globalHotkeyDesc":
-    "使用 Electron accelerator 格式，例如 Alt+Shift+S 或 CommandOrControl+Shift+S。留空则禁用。",
+  "settings.globalHotkeyEnabledDesc": "注册两个系统级快捷键，Obsidian 在后台运行时也可触发。",
+  "settings.globalHotkeyShow": "快捷键（保留 Obsidian 窗口）",
+  "settings.globalHotkeyShowDesc":
+    "使用 Electron accelerator 格式，例如 Alt+Shift+S。截图时保持 Obsidian 窗口可见；留空则禁用此快捷键。",
+  "settings.globalHotkeyHide": "快捷键（隐藏 Obsidian 窗口）",
+  "settings.globalHotkeyHideDesc":
+    "使用 Electron accelerator 格式，例如 Alt+Shift+H。截图前临时隐藏 Obsidian 窗口，以便截取被遮挡的其他窗口；留空则禁用此快捷键。",
   "settings.captureDelay": "截图延迟",
-  "settings.captureDelayDesc": "截屏前等待的时间（毫秒）。",
-  "settings.hideObsidian": "截屏前隐藏 Obsidian",
-  "settings.hideObsidianDesc": "截图前临时隐藏 Obsidian 窗口，以便截取被遮挡的其他窗口。",
+  "settings.captureDelayDesc": "截屏前等待的时间（毫秒）。0 表示立即截图，也是默认值。",
   "settings.output": "输出",
   "settings.defaultAction": "默认动作",
   "settings.defaultActionDesc": "按 Enter 确认截图时执行的动作。",

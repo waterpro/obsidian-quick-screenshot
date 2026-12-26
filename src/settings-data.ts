@@ -11,8 +11,8 @@ export interface QuickScreenshotSettings {
   version: 1;
   globalHotkeyEnabled: boolean;
   globalHotkey: string;
+  globalHotkeyHide: string;
   captureDelayMs: number;
-  hideObsidianBeforeCapture: boolean;
   defaultAction: DefaultAction;
   saveMode: SaveMode;
   vaultFolder: string;
@@ -30,8 +30,8 @@ export const DEFAULT_SETTINGS: Readonly<QuickScreenshotSettings> = {
   version: 1,
   globalHotkeyEnabled: true,
   globalHotkey: "Alt+Shift+S",
+  globalHotkeyHide: "Alt+Shift+H",
   captureDelayMs: 0,
-  hideObsidianBeforeCapture: false,
   defaultAction: "insert",
   saveMode: "obsidian-attachment",
   vaultFolder: "Screenshots",
@@ -84,8 +84,8 @@ export function normalizeSettings(raw: unknown): QuickScreenshotSettings {
     version: 1,
     globalHotkeyEnabled: pickBoolean(source.globalHotkeyEnabled, defaults.globalHotkeyEnabled),
     globalHotkey: pickString(source.globalHotkey, defaults.globalHotkey, 64).trim(),
-    captureDelayMs: pickNumber(source.captureDelayMs, defaults.captureDelayMs, 0, 10000),
-    hideObsidianBeforeCapture: pickBoolean(source.hideObsidianBeforeCapture, defaults.hideObsidianBeforeCapture),
+    globalHotkeyHide: pickString(source.globalHotkeyHide, defaults.globalHotkeyHide, 64).trim(),
+    captureDelayMs: pickNumber(source.captureDelayMs, defaults.captureDelayMs, 0, 5000),
     defaultAction: pickEnum(source.defaultAction, ACTIONS, defaults.defaultAction),
     saveMode: pickEnum(source.saveMode, SAVE_MODES, defaults.saveMode),
     vaultFolder: pickString(source.vaultFolder, defaults.vaultFolder, 512).trim(),

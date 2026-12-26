@@ -8,10 +8,10 @@ Quick Screenshot is a lightweight Obsidian desktop plugin for taking screenshots
 
 ## Features
 
-- **Global hotkey** — configurable, works while Obsidian is in the background. Choose the combination in plugin settings or bind the Obsidian commands in Settings → Hotkeys.
-- **Any window** — capture the display under the cursor, including Obsidian itself (optionally hide Obsidian windows before capture). The full-screen frame opens on top of other applications.
+- **Two global hotkeys** — configurable, and they work while Obsidian is in the background. One keeps Obsidian visible (`Alt+Shift+S` by default); the other hides Obsidian windows before capturing (`Alt+Shift+H` by default). You can also bind the Obsidian commands in Settings → Hotkeys.
+- **Any window** — capture the display under the cursor, including Obsidian itself or the windows behind it when using the hide-Obsidian hotkey. The full-screen frame opens on top of other applications.
 - **Region selection** — drag to select, move the selection, resize with handles, or select again. Multi-monitor setups are supported (the display under the cursor is captured).
-- **Annotation** — rectangle, ellipse, arrow, pen, text and mosaic; color palette and line width; undo, redo and clear.
+- **Annotation** — rectangle, ellipse, arrow, pen, text and mosaic; color palette and line width; undo, redo and clear. A toolbar at the top center of the screen shows every tool, highlights the active one, and each tool has its own cursor.
 - **Flexible output** — insert into the active Markdown note, save only, or copy to the clipboard. The default action runs when you press Enter.
 - **Configurable storage** — follow Obsidian's attachment settings, use a custom folder inside the vault, or save to an absolute system folder. File name pattern, image format (PNG / JPEG / WebP), quality and embed link format are configurable.
 - **Bilingual UI** — English and Chinese, following Obsidian's interface language by default.
@@ -45,7 +45,7 @@ Copy `main.js`, `manifest.json` and `styles.css` to your vault as described abov
 
 ## Usage
 
-1. Press the global hotkey (default `Alt+Shift+S`) or run the command **Quick Screenshot: Take screenshot** from the command palette.
+1. Press a global hotkey (`Alt+Shift+S` keeps Obsidian visible; `Alt+Shift+H` hides Obsidian windows first) or run the command **Quick Screenshot: Take screenshot** from the command palette.
 2. The screen under the cursor is captured and shown in a selection window. Drag to choose a region.
 3. Add annotations if needed, then press **Enter** to run the default action (insert into the active note by default).
 
@@ -66,14 +66,16 @@ You can also drag inside the selection to move it, drag the handles to resize it
 
 Text annotations: press `Enter` to commit, `Shift+Enter` for a new line, `Esc` to cancel.
 
+The annotation toolbar sits at the top center of the capture window. All tool icons are shown, the active tool is highlighted, and the cursor changes to that tool's pointer. Tool buttons and tool shortcuts also work before you drag out a region.
+
 ### Commands
 
 Open Settings → Hotkeys to assign regular Obsidian hotkeys to:
 
 - **Take screenshot**
-- **Take screenshot (hide Obsidian first)** — hides all Obsidian windows before capturing, so the screenshot shows what is behind them even if "Hide Obsidian before capture" is off.
+- **Take screenshot (hide Obsidian first)** — hides all Obsidian windows before capturing, so the screenshot shows what is behind them.
 
-The plugin-level global hotkey applies to the normal screenshot command. To use the hide-first command globally, bind it in Settings → Hotkeys or enable "Hide Obsidian before capture" in the plugin settings.
+The two plugin-level global hotkeys are independent from Obsidian's command hotkeys: the first defaults to `Alt+Shift+S` and keeps Obsidian visible, the second defaults to `Alt+Shift+H` and hides Obsidian windows first. Both can be changed or cleared in the plugin settings.
 
 ### Output behavior
 
@@ -90,10 +92,10 @@ Saved files get a unique name so existing files are never overwritten. The defau
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| Enable global hotkey | On | Register the plugin-level global hotkey |
-| Global hotkey | `Alt+Shift+S` | Electron accelerator syntax; applies immediately |
-| Capture delay | 0 ms | Wait before capture (0–10000 ms) |
-| Hide Obsidian before capture | Off | Useful when capturing other windows while Obsidian is focused |
+| Enable global hotkeys | On | Register both plugin-level global hotkeys |
+| Shortcut — keep Obsidian visible | `Alt+Shift+S` | Electron accelerator syntax; keeps Obsidian windows visible; applies immediately |
+| Shortcut — hide Obsidian | `Alt+Shift+H` | Electron accelerator syntax; hides Obsidian windows before capture; applies immediately |
+| Capture delay | 0 ms | Wait before capture (0–5000 ms, step 50 ms); 0 captures immediately |
 | Default action | Insert into active note | Insert / Save only / Copy to clipboard |
 | Save location | Follow Obsidian attachment settings | Uses Obsidian's attachment folder and unique naming |
 | Custom vault folder | `Screenshots` | Relative to the vault root; used with "Custom vault folder" mode |

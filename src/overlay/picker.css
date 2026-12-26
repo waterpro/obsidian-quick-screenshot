@@ -137,7 +137,7 @@ body.tool-text #sel {
 
 #hint {
   position: fixed;
-  top: 14px;
+  top: 64px;
   left: 50%;
   z-index: 6;
   transform: translateX(-50%);
@@ -159,6 +159,14 @@ body.tool-text #sel {
 
 .qs-toolbar {
   position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 10;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  transform: translateX(-50%);
+  scrollbar-width: none;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -168,6 +176,10 @@ body.tool-text #sel {
   background: #1f2329;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
+}
+
+.qs-toolbar::-webkit-scrollbar {
+  display: none;
 }
 
 .qs-toolbar button {
@@ -192,6 +204,7 @@ body.tool-text #sel {
 
 .qs-toolbar button.active {
   background: rgba(59, 130, 246, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.75);
   color: #fff;
 }
 
@@ -321,4 +334,5 @@ body.tool-text #sel {
   white-space: pre;
   overflow: hidden;
   resize: none;
+  cursor: text;
 }

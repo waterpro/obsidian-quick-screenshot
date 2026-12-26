@@ -64,6 +64,40 @@ const TOOL_ENTRIES: ReadonlyArray<{ tool: DrawTool; icon: string; label: Overlay
   { tool: "mosaic", icon: ICONS.mosaic, label: "toolMosaic", key: "M" },
 ];
 
+const TOOL_CURSOR_BODIES: Record<DrawTool, string> = {
+  rect: '<rect x="3" y="5" width="18" height="14" rx="2"/>',
+  ellipse: '<ellipse cx="12" cy="12" rx="9" ry="7"/>',
+  arrow: '<path d="M4 20L20 4"/><path d="M20 4h-8"/><path d="M20 4v8"/>',
+  pen: '<path d="M4 20l2-6L16 4l4 4L10 18l-6 2z"/><path d="M13 7l4 4"/>',
+  text: '<path d="M5 6h14"/><path d="M12 6v13"/><path d="M9 19h6"/>',
+  mosaic:
+    '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+};
+
+function makeToolCursor(body: string): string {
+  const markup =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M6 0v12M0 6h12" stroke="#000" stroke-width="4"/>` +
+    `<path d="M6 0v12M0 6h12" stroke="#fff" stroke-width="2"/>` +
+    `<g transform="translate(13 13) scale(0.75)" stroke="#000" stroke-width="5">${body}</g>` +
+    `<g transform="translate(13 13) scale(0.75)" stroke="#fff" stroke-width="2.6">${body}</g>` +
+    `</svg>`;
+  const encoded = encodeURIComponent(markup).replace(
+    /[!'()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `url("data:image/svg+xml,${encoded}") 6 6, crosshair`;
+}
+
+const TOOL_CURSORS: Record<DrawTool, string> = {
+  rect: makeToolCursor(TOOL_CURSOR_BODIES.rect),
+  ellipse: makeToolCursor(TOOL_CURSOR_BODIES.ellipse),
+  arrow: makeToolCursor(TOOL_CURSOR_BODIES.arrow),
+  pen: makeToolCursor(TOOL_CURSOR_BODIES.pen),
+  text: makeToolCursor(TOOL_CURSOR_BODIES.text),
+  mosaic: makeToolCursor(TOOL_CURSOR_BODIES.mosaic),
+};
+
 type DragState =
   | { kind: "select"; startX: number; startY: number }
   | { kind: "move"; startX: number; startY: number; orig: Rect }
@@ -319,24 +353,15 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     }
   }
 
-  function positionToolbar(rect: Rect): void {
-    const toolbarRect = toolbar.getBoundingClientRect();
-    const margin = 8;
-    const left = clamp(rect.x, margin, Math.max(margin, viewW() - toolbarRect.width - margin));
-    let top = rect.y + rect.height + 8;
-    if (top + toolbarRect.height > viewH() - margin) {
-      top = Math.max(margin, rect.y - toolbarRect.height - 8);
-    }
-    toolbar.style.left = `${Math.round(left)}px`;
-    toolbar.style.top = `${Math.round(top)}px`;
-  }
-
   function updateUi(): void {
     const sel = selection && selection.width > 0 && selection.height > 0 ? selection : null;
     const locked = history.isLocked;
     document.body.classList.toggle("has-selection", !!sel);
-    document.body.classList.toggle("tool-active", !!sel && !!tool && tool !== "text");
-    document.body.classList.toggle("tool-text", !!sel && tool === "text");
+    document.body.classList.toggle("tool-active", !!tool && tool !== "text");
+    document.body.classList.toggle("tool-text", tool === "text");
+    const toolCursor = tool ? TOOL_CURSORS[tool] : "";
+    document.body.style.cursor = toolCursor;
+    selEl.style.cursor = toolCursor;
 
     if (sel) {
       selEl.classList.remove("hidden");
@@ -347,20 +372,19 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
       selEl.style.height = `${sel.height}px`;
       selEl.classList.toggle("locked", locked);
       renderNow(sel);
-      toolbar.classList.remove("hidden");
-      positionToolbar(sel);
       hint.textContent = t("hintSelected");
     } else {
       selEl.classList.add("hidden");
       shade.classList.remove("hidden");
-      toolbar.classList.add("hidden");
       closePopovers();
       hint.textContent = t("hintSelect");
     }
 
     for (const [toolName, button] of toolButtons) {
-      button.classList.toggle("active", tool === toolName);
-      button.disabled = !sel;
+      const active = tool === toolName;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.disabled = false;
     }
     undoBtn.disabled = !sel || !history.canUndo;
     redoBtn.disabled = !sel || !history.canRedo;
@@ -375,9 +399,6 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
   }
 
   function setTool(next: DrawTool | null): void {
-    if (next && !selection) {
-      return;
-    }
     if (next !== "text" && editing) {
       commitEditing();
     }
@@ -891,9 +912,6 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     if (mod || event.altKey) {
       return;
     }
-    if (!selection) {
-      return;
-    }
     switch (lower) {
       case "r":
         setTool(tool === "rect" ? null : "rect");
@@ -913,6 +931,13 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
       case "m":
         setTool(tool === "mosaic" ? null : "mosaic");
         return;
+      default:
+        break;
+    }
+    if (!selection) {
+      return;
+    }
+    switch (lower) {
       case "delete":
       case "backspace":
         if (!history.canUndo && !history.canRedo) {
