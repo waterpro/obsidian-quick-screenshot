@@ -13,6 +13,9 @@ body {
   cursor: crosshair;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
 }
 
 .hidden {
@@ -195,6 +198,7 @@ body.tool-text #sel {
   color: #d7dae0;
   font: inherit;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .qs-toolbar button:hover {
@@ -279,6 +283,7 @@ body.tool-text #sel {
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .qs-swatch:hover {
@@ -301,6 +306,7 @@ body.tool-text #sel {
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .qs-width-option:hover {
@@ -335,9 +341,104 @@ body.tool-text #sel {
   overflow: hidden;
   resize: none;
   cursor: text;
+  touch-action: auto;
 }
 
 .qs-textarea-measuring {
   width: 1px !important;
   height: auto !important;
+}
+
+@media (pointer: coarse) {
+  html,
+  body {
+    cursor: auto;
+  }
+
+  .qs-toolbar {
+    top: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 12px);
+    overflow-x: visible;
+    white-space: normal;
+  }
+
+  .qs-toolbar button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .qs-toolbar svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .qs-toolbar .qs-text-btn {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .qs-sep {
+    margin: 0 2px;
+  }
+
+  #hint {
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    font-size: 13px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .qs-popover {
+    flex-wrap: wrap;
+    max-width: calc(100vw - 16px);
+  }
+
+  .qs-handle {
+    width: 18px;
+    height: 18px;
+    border-width: 2px;
+  }
+
+  .qs-handle[data-handle="nw"] {
+    left: -8px;
+    top: -8px;
+  }
+
+  .qs-handle[data-handle="n"] {
+    left: calc(50% - 9px);
+    top: -8px;
+  }
+
+  .qs-handle[data-handle="ne"] {
+    right: -8px;
+    top: -8px;
+  }
+
+  .qs-handle[data-handle="e"] {
+    right: -8px;
+    top: calc(50% - 9px);
+  }
+
+  .qs-handle[data-handle="se"] {
+    right: -8px;
+    bottom: -8px;
+  }
+
+  .qs-handle[data-handle="s"] {
+    left: calc(50% - 9px);
+    bottom: -8px;
+  }
+
+  .qs-handle[data-handle="sw"] {
+    left: -8px;
+    bottom: -8px;
+  }
+
+  .qs-handle[data-handle="w"] {
+    left: -8px;
+    top: calc(50% - 9px);
+  }
 }

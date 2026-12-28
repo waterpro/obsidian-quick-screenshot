@@ -18,6 +18,12 @@ export interface OverlayPayload {
   color: string;
   /** Line width in CSS pixels, 1-12. */
   width: number;
+  /** Preselect the whole image when the overlay opens (mobile import). */
+  initialSelection?: "full";
+  /** Show a toolbar button that clears the selection for a new crop. */
+  showReselect?: boolean;
+  /** Touch-oriented hints and larger text input (mobile). */
+  touch?: boolean;
 }
 
 export interface OverlayResult {

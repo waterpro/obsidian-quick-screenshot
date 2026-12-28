@@ -1,4 +1,4 @@
-import { App, getLanguage, Modal, Notice, Plugin, requireApiVersion } from "obsidian";
+import { App, getLanguage, Modal, Notice, Platform, Plugin, requireApiVersion } from "obsidian";
 import { CaptureError, captureDisplay, type CaptureSession } from "./capture";
 import {
   getElectronRemote,
@@ -7,8 +7,11 @@ import {
   type ElectronBrowserWindowInstance,
 } from "./electron";
 import { createTranslator, resolveLanguage, type MessageKey, type Translator } from "./i18n";
+import { ImageImportError, pickImageFile, readImportedImage } from "./mobile/import-image";
+import { removeMobileOverlays, showMobileOverlay } from "./mobile/overlay";
 import { showOverlayWindow } from "./overlay-window";
 import { deliverScreenshot } from "./output/deliver";
+import { getProcessPlatform } from "./platform";
 import { QuickScreenshotSettingTab } from "./settings";
 import {
   DEFAULT_SETTINGS,
@@ -36,24 +39,39 @@ export default class QuickScreenshotPlugin extends Plugin {
     await this.loadSettings();
     this.applyLanguage();
     this.addSettingTab(new QuickScreenshotSettingTab(this.app, this));
-    this.addCommand({
-      id: "capture",
-      name: this.t("command.capture"),
-      callback: () => {
-        void this.captureFlow(false);
-      },
-    });
-    this.addCommand({
-      id: "capture-hide-obsidian",
-      name: this.t("command.captureHide"),
-      callback: () => {
-        void this.captureFlow(true);
-      },
-    });
-    this.applyGlobalHotkeys(false);
+    if (Platform.isDesktopApp) {
+      this.addCommand({
+        id: "capture",
+        name: this.t("command.capture"),
+        callback: () => {
+          void this.captureFlow(false);
+        },
+      });
+      this.addCommand({
+        id: "capture-hide-obsidian",
+        name: this.t("command.captureHide"),
+        callback: () => {
+          void this.captureFlow(true);
+        },
+      });
+      this.applyGlobalHotkeys(false);
+    } else {
+      this.addCommand({
+        id: "import-image",
+        name: this.t("command.importImage"),
+        callback: () => {
+          void this.importImageFlow();
+        },
+      });
+    }
   }
 
   onunload(): void {
+    try {
+      removeMobileOverlays();
+    } catch {
+      // Ignore cleanup errors during unload.
+    }
     try {
       this.releaseHotkeys();
     } catch {
@@ -89,6 +107,10 @@ export default class QuickScreenshotPlugin extends Plugin {
   }
 
   applyGlobalHotkeys(announce: boolean): void {
+    if (!Platform.isDesktopApp) {
+      this.releaseHotkeys();
+      return;
+    }
     const desired: HotkeyBinding[] = [];
     if (this.settings.globalHotkeyEnabled) {
       const keepVisible = this.settings.globalHotkey.trim();
@@ -174,15 +196,20 @@ export default class QuickScreenshotPlugin extends Plugin {
     }
   }
 
-  private buildOverlayPayload(session: CaptureSession): OverlayPayload {
-    const parsed = parseDataUrl(session.dataUrl);
+  private buildOverlayPayload(
+    dataUrl: string,
+    fallbackMime: string,
+    imageWidth: number,
+    imageHeight: number,
+  ): OverlayPayload {
+    const parsed = parseDataUrl(dataUrl);
     const obsidianLanguage = requireApiVersion("1.8.7") ? getLanguage() : "en";
     const language = resolveLanguage(this.settings.uiLanguage, obsidianLanguage);
     return {
       base64: parsed.base64,
-      mime: parsed.mime || session.mime,
-      imageWidth: session.imageWidth,
-      imageHeight: session.imageHeight,
+      mime: parsed.mime || fallbackMime,
+      imageWidth,
+      imageHeight,
       language,
       defaultAction: this.settings.defaultAction,
       format: this.settings.imageFormat,
@@ -197,11 +224,15 @@ export default class QuickScreenshotPlugin extends Plugin {
       new Notice(this.t("notice.busy"));
       return;
     }
+    if (!Platform.isDesktopApp) {
+      new Notice(this.t("notice.electronUnavailable"), 8000);
+      return;
+    }
     if (!getElectronRemote()) {
       new Notice(this.t("notice.electronUnavailable"), 8000);
       return;
     }
-    if (process.platform === "darwin") {
+    if (getProcessPlatform() === "darwin") {
       const status = getScreenPermissionStatus();
       if (status === "denied" || status === "restricted") {
         new PermissionModal(this.app, this).open();
@@ -219,7 +250,10 @@ export default class QuickScreenshotPlugin extends Plugin {
 
       let result: OverlayResult | null = null;
       try {
-        result = await showOverlayWindow(session.display.bounds, this.buildOverlayPayload(session), {
+        result = await showOverlayWindow(
+          session.display.bounds,
+          this.buildOverlayPayload(session.dataUrl, session.mime, session.imageWidth, session.imageHeight),
+          {
           onCreated: (win) => {
             this.overlayWindow = win;
           },
@@ -228,39 +262,16 @@ export default class QuickScreenshotPlugin extends Plugin {
               this.overlayWindow = null;
             }
           },
-        });
+          },
+        );
       } finally {
         this.restoreCaptureSession();
       }
 
-      if (!result) {
-        return;
-      }
-      if (result.action === "cancel") {
-        if (result.error) {
-          new Notice(this.t("notice.exportFailed", { reason: result.error }), 8000);
-        }
-        return;
-      }
-      if (!result.dataUrl || !result.mime) {
-        new Notice(this.t("notice.exportFailed", { reason: "missing-image" }), 8000);
-        return;
-      }
-
-      const outcome = await deliverScreenshot({
-        app: this.app,
-        settings: this.settings,
-        action: result.action,
-        dataUrl: result.dataUrl,
-        mime: result.mime,
-        t: this.translator,
-      });
-      for (const notice of outcome.notices) {
-        new Notice(notice.message, notice.error ? 8000 : 4000);
-      }
+      await this.handleOverlayResult(result);
     } catch (error) {
       if (error instanceof CaptureError) {
-        if (error.code === "capture-empty" && process.platform === "darwin") {
+        if (error.code === "capture-empty" && getProcessPlatform() === "darwin") {
           new PermissionModal(this.app, this).open();
         } else {
           new Notice(this.t("notice.captureFailed", { reason: error.code }), 8000);
@@ -282,6 +293,76 @@ export default class QuickScreenshotPlugin extends Plugin {
       }
       this.overlayWindow = null;
       this.capturing = false;
+    }
+  }
+
+  async importImageFlow(): Promise<void> {
+    if (this.capturing) {
+      new Notice(this.t("notice.busy"));
+      return;
+    }
+    if (!Platform.isMobileApp) {
+      new Notice(this.t("notice.electronUnavailable"), 8000);
+      return;
+    }
+    this.capturing = true;
+    try {
+      const file = await pickImageFile();
+      if (!file) {
+        return;
+      }
+      const image = await readImportedImage(file);
+      const payload: OverlayPayload = {
+        ...this.buildOverlayPayload(image.dataUrl, image.mime, image.width, image.height),
+        initialSelection: "full",
+        showReselect: true,
+        touch: true,
+      };
+      const result = await showMobileOverlay(payload);
+      await this.handleOverlayResult(result);
+    } catch (error) {
+      if (error instanceof ImageImportError) {
+        if (error.code === "not-an-image") {
+          new Notice(this.t("notice.importNotImage"), 8000);
+        } else {
+          new Notice(this.t("notice.importFailed", { reason: error.code }), 8000);
+        }
+      } else {
+        new Notice(
+          this.t("notice.importFailed", { reason: error instanceof Error ? error.message : String(error) }),
+          8000,
+        );
+      }
+    } finally {
+      this.capturing = false;
+    }
+  }
+
+  private async handleOverlayResult(result: OverlayResult | null): Promise<void> {
+    if (!result) {
+      return;
+    }
+    if (result.action === "cancel") {
+      if (result.error) {
+        new Notice(this.t("notice.exportFailed", { reason: result.error }), 8000);
+      }
+      return;
+    }
+    if (!result.dataUrl || !result.mime) {
+      new Notice(this.t("notice.exportFailed", { reason: "missing-image" }), 8000);
+      return;
+    }
+
+    const outcome = await deliverScreenshot({
+      app: this.app,
+      settings: this.settings,
+      action: result.action,
+      dataUrl: result.dataUrl,
+      mime: result.mime,
+      t: this.translator,
+    });
+    for (const notice of outcome.notices) {
+      new Notice(notice.message, notice.error ? 8000 : 4000);
     }
   }
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 2026-12-28
+
+- Added automatic device detection (computer, phone or tablet) and a settings page that adapts to the current device.
+- Added mobile support (`isDesktopOnly` is now `false`): take a screenshot with the device's own screenshot feature, run **Import screenshot from device**, pick the image, annotate it, then insert it into the current note, save it, or copy it.
+- Mobile entry points are entirely opt-in. The plugin adds a single import command and does not assign a default hotkey; users can add it to the editor toolbar, the pull-down command, or an external-keyboard hotkey in Obsidian's own settings.
+- The selection/annotation overlay now runs inside an iframe on mobile, preselects the whole image, provides a reselect button, uses touch-friendly toolbar/handles/text input, and supports touch-safe selection handles.
+- Node.js modules and Electron APIs are only loaded on desktop (Node `fs`/`os`/`path` are lazily required), so the same bundle loads on mobile; mobile screenshots are saved only inside the vault (the system folder destination falls back to Obsidian's attachment settings).
+- Updated English/Chinese documentation and added unit tests for device detection and image utilities.
+
 ## 0.2.1 — 2026-12-26
 
 - Privacy and security review fixes: the clipboard fallback now decodes the image locally instead of using `fetch`; the capture toolbar no longer uses `innerHTML`; the capture window has a restrictive Content Security Policy; regular expressions no longer contain raw control characters.

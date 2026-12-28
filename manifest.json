@@ -1,10 +1,10 @@
 {
   "id": "quick-screenshot",
   "name": "Quick Screenshot",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "minAppVersion": "1.5.7",
-  "description": "Take cross-app screenshots with a configurable global hotkey, select a region, annotate it, then insert into your note, save it, or copy it to the clipboard.",
+  "description": "Take cross-app screenshots with a configurable global hotkey on desktop, or import screenshots on mobile, then select a region, annotate it, and insert it into your note, save it, or copy it to the clipboard.",
   "author": "waterpro",
   "authorUrl": "https://github.com/waterpro",
-  "isDesktopOnly": true
+  "isDesktopOnly": false
 }

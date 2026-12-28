@@ -50,6 +50,7 @@ const ICON_BODIES = {
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/>',
   trash:
     '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
+  reselect: '<path d="M6 2v14a2 2 0 002 2h14"/><path d="M18 22V8a2 2 0 00-2-2H2"/>',
 };
 
 type IconName = keyof typeof ICON_BODIES;
@@ -191,6 +192,22 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+function decodeWithImageElement(blob: Blob): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const image = document.createElement("img");
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("image-decode-failed"));
+    };
+    image.src = url;
+  });
+}
+
 function isValidAnnotation(a: Annotation): boolean {
   switch (a.kind) {
     case "rect":
@@ -231,7 +248,18 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     bytes[i] = binary.charCodeAt(i);
   }
   const imageBuffer = bytes.buffer;
-  const bitmap = await createImageBitmap(new Blob([imageBuffer], { type: payload.mime }));
+  const imageBlob = new Blob([imageBuffer], { type: payload.mime });
+  let bitmap: ImageBitmap | HTMLImageElement;
+  if (typeof createImageBitmap === "function") {
+    try {
+      bitmap = await createImageBitmap(imageBlob);
+    } catch {
+      bitmap = await decodeWithImageElement(imageBlob);
+    }
+  } else {
+    bitmap = await decodeWithImageElement(imageBlob);
+  }
+  document.body.classList.toggle("qs-touch", payload.touch === true);
   baseCanvas.width = bitmap.width;
   baseCanvas.height = bitmap.height;
   const baseCtx = baseCanvas.getContext("2d");
@@ -240,9 +268,11 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
   }
   baseCtx.drawImage(bitmap, 0, 0);
 
-  let selection: Rect | null = null;
+  let selection: Rect | null =
+    payload.initialSelection === "full" ? normalizeRect(0, 0, viewW(), viewH()) : null;
   let tool: DrawTool | null = null;
   let drag: DragState | null = null;
+  let activePointerId: number | null = null;
   let preview: Annotation | null = null;
   let exporting = false;
   let finished = false;
@@ -276,6 +306,12 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
   const clearBtn = makeIconButton("trash", t("clear"));
   clearBtn.dataset.action = "clear";
   toolbar.appendChild(clearBtn);
+  let reselectBtn: HTMLButtonElement | null = null;
+  if (payload.showReselect) {
+    reselectBtn = makeIconButton("reselect", t("reselect"));
+    reselectBtn.dataset.action = "reselect";
+    toolbar.appendChild(reselectBtn);
+  }
   toolbar.appendChild(makeSeparator());
 
   const colorBtn = createButton(t("color"));
@@ -382,9 +418,14 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     document.body.classList.toggle("has-selection", !!sel);
     document.body.classList.toggle("tool-active", !!tool && tool !== "text");
     document.body.classList.toggle("tool-text", tool === "text");
-    const toolCursor = tool ? TOOL_CURSORS[tool] : "";
-    document.body.style.cursor = toolCursor;
-    selEl.style.cursor = toolCursor;
+    if (payload.touch) {
+      document.body.style.cursor = "";
+      selEl.style.cursor = "";
+    } else {
+      const toolCursor = tool ? TOOL_CURSORS[tool] : "";
+      document.body.style.cursor = toolCursor;
+      selEl.style.cursor = toolCursor;
+    }
 
     if (sel) {
       selEl.classList.remove("hidden");
@@ -395,12 +436,12 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
       selEl.style.height = `${sel.height}px`;
       selEl.classList.toggle("locked", locked);
       renderNow(sel);
-      hint.textContent = t("hintSelected");
+      hint.textContent = t(payload.touch ? "hintSelectedTouch" : "hintSelected");
     } else {
       selEl.classList.add("hidden");
       shade.classList.remove("hidden");
       closePopovers();
-      hint.textContent = t("hintSelect");
+      hint.textContent = t(payload.touch ? "hintSelectTouch" : "hintSelect");
     }
 
     for (const [toolName, button] of toolButtons) {
@@ -412,6 +453,9 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     undoBtn.disabled = !sel || !history.canUndo;
     redoBtn.disabled = !sel || !history.canRedo;
     clearBtn.disabled = !sel || (!history.canUndo && !history.canRedo);
+    if (reselectBtn) {
+      reselectBtn.disabled = !sel || locked;
+    }
     colorBtn.disabled = !sel;
     widthBtn.disabled = !sel;
     for (const button of actionButtons) {
@@ -437,7 +481,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
       commitEditing();
     }
     const sel = selection;
-    const fontSize = Math.max(12, 10 + width * 2);
+    const fontSize = Math.max(payload.touch ? 16 : 12, 10 + width * 2);
     const textarea = document.createElement("textarea");
     textarea.className = "qs-textarea";
     textarea.tabIndex = -1;
@@ -672,6 +716,21 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
         preview = null;
         updateUi();
         return;
+      case "reselect":
+        if (editing) {
+          cancelEditing();
+        }
+        if (!selection || history.isLocked) {
+          return;
+        }
+        drag = null;
+        activePointerId = null;
+        preview = null;
+        selection = null;
+        document.body.classList.remove("moving", "resizing");
+        closePopovers();
+        updateUi();
+        return;
       case "color": {
         const wasHidden = palette.classList.contains("hidden");
         closePopovers();
@@ -733,6 +792,9 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     if (finished || exporting) {
       return;
     }
+    if (!event.isPrimary) {
+      return;
+    }
     const target = targetElement(event);
     if (target && (target.closest(".qs-ui") || target.closest(".qs-textarea"))) {
       return;
@@ -754,6 +816,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
       if (handle) {
         event.preventDefault();
         drag = { kind: "resize", startX: x, startY: y, handle, orig: { ...selection } };
+        activePointerId = event.pointerId;
         document.body.classList.add("resizing");
         return;
       }
@@ -768,6 +831,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
       if (tool) {
         event.preventDefault();
         drag = { kind: "draw", drawTool: tool, startX: x, startY: y, points: [{ x, y }] };
+        activePointerId = event.pointerId;
         preview = null;
         if (selection) {
           preview = buildPreview(x, y);
@@ -780,6 +844,7 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
       }
       event.preventDefault();
       drag = { kind: "move", startX: x, startY: y, orig: { ...selection } };
+      activePointerId = event.pointerId;
       document.body.classList.add("moving");
       return;
     }
@@ -791,11 +856,12 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     selection = normalizeRect(x, y, x, y);
     preview = null;
     drag = { kind: "select", startX: x, startY: y };
+    activePointerId = event.pointerId;
     updateUi();
   });
 
   window.addEventListener("pointermove", (event) => {
-    if (!drag || finished) {
+    if (!drag || finished || (activePointerId !== null && event.pointerId !== activePointerId)) {
       return;
     }
     const x = clamp(event.clientX, 0, viewW());
@@ -834,9 +900,10 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
   });
 
   window.addEventListener("pointerup", (event) => {
-    if (!drag || finished) {
+    if (!drag || finished || (activePointerId !== null && event.pointerId !== activePointerId)) {
       return;
     }
+    activePointerId = null;
     const x = clamp(event.clientX, 0, viewW());
     const y = clamp(event.clientY, 0, viewH());
 
@@ -875,11 +942,12 @@ async function startOverlay(payload: OverlayPayload): Promise<OverlayResult> {
     }
   });
 
-  window.addEventListener("pointercancel", () => {
-    if (!drag) {
+  window.addEventListener("pointercancel", (event) => {
+    if (!drag || (activePointerId !== null && event.pointerId !== activePointerId)) {
       return;
     }
     drag = null;
+    activePointerId = null;
     preview = null;
     document.body.classList.remove("moving", "resizing");
     updateUi();

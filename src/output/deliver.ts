@@ -75,7 +75,7 @@ export async function deliverScreenshot(options: DeliverOptions): Promise<Delive
     return outcome;
   }
 
-  if (settings.saveMode === "system-folder" || !saved.vaultPath) {
+  if (saved.mode === "system-folder" || !saved.vaultPath) {
     const copied = await copy();
     notices.push({
       message: copied

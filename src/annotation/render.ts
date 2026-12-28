@@ -3,7 +3,7 @@ import { computeImageCrop, type Rect } from "../utils/coords";
 
 export interface RenderParams {
   canvas: HTMLCanvasElement;
-  bitmap: ImageBitmap;
+  bitmap: ImageBitmap | HTMLImageElement;
   /** Selection rectangle in overlay CSS pixels. */
   rect: Rect;
   viewWidth: number;

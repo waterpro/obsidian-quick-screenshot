@@ -1,7 +1,7 @@
 {
   "name": "obsidian-quick-screenshot",
-  "version": "0.2.1",
-  "description": "Obsidian desktop plugin: cross-app screenshots with a configurable global hotkey, region selection, annotation, note insertion, saving and clipboard copy.",
+  "version": "0.3.0",
+  "description": "Obsidian plugin: cross-app screenshots with a configurable global hotkey on desktop, and screenshot import with annotation on mobile, insert, save, or copy.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

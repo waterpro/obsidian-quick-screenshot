@@ -8,3 +8,52 @@
   justify-content: flex-end;
   margin-top: 16px;
 }
+
+.quick-screenshot-mobile-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.quick-screenshot-mobile-frame {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #000;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.quick-screenshot-mobile-frame-el {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.quick-screenshot-file-input {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.quick-screenshot-mobile-info p {
+  margin: 0.5em 0;
+}
+
+.quick-screenshot-mobile-info ul,
+.quick-screenshot-mobile-info ol {
+  margin: 0.5em 0 0.5em 1.5em;
+}

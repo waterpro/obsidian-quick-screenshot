@@ -1,4 +1,5 @@
 import type { Rect } from "./utils/coords";
+import { getProcessPlatform } from "./platform";
 
 /**
  * Minimal structural typings for the Electron APIs exposed through Obsidian's
@@ -207,7 +208,7 @@ export function createOverlayWindow(bounds: Rect): ElectronBrowserWindowInstance
   } catch {
     // Some platforms do not support window levels.
   }
-  if (process.platform === "darwin") {
+  if (getProcessPlatform() === "darwin") {
     try {
       win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     } catch {
@@ -219,7 +220,7 @@ export function createOverlayWindow(bounds: Rect): ElectronBrowserWindowInstance
 
 export type ScreenPermissionStatus = "granted" | "denied" | "restricted" | "not-determined" | "unknown";
 
-export function getScreenPermissionStatus(platform: string = process.platform): ScreenPermissionStatus {
+export function getScreenPermissionStatus(platform: string = getProcessPlatform()): ScreenPermissionStatus {
   if (platform !== "darwin") {
     return "granted";
   }

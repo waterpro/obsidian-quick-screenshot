@@ -1,7 +1,5 @@
-import { normalizePath, type App } from "obsidian";
-import * as fs from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
+import { normalizePath, Platform, type App } from "obsidian";
+import { resolveSaveMode } from "../platform";
 import type { ImageFormat, QuickScreenshotSettings } from "../settings-data";
 import {
   buildBaseFilename,
@@ -42,6 +40,39 @@ export class SaveError extends Error {
   }
 }
 
+type NodeFs = typeof import("node:fs");
+type NodeOs = typeof import("node:os");
+type NodePath = typeof import("node:path");
+
+interface DesktopNodeModules {
+  fs: NodeFs;
+  os: NodeOs;
+  path: NodePath;
+}
+
+let desktopNodeModules: DesktopNodeModules | null = null;
+
+/**
+ * Loads Node.js built-ins only when the system-folder destination is actually
+ * used. Keeping these requires lazy is what lets the same bundle load on
+ * Obsidian mobile.
+ */
+function loadDesktopNodeModules(): DesktopNodeModules {
+  if (desktopNodeModules) {
+    return desktopNodeModules;
+  }
+  const req = typeof require === "function" ? require : null;
+  if (!req) {
+    throw new SaveError("write-failed", "node-unavailable");
+  }
+  desktopNodeModules = {
+    fs: req("node:fs") as NodeFs,
+    os: req("node:os") as NodeOs,
+    path: req("node:path") as NodePath,
+  };
+  return desktopNodeModules;
+}
+
 async function ensureVaultFolder(app: App, folder: string): Promise<void> {
   if (!folder) {
     return;
@@ -70,6 +101,7 @@ async function writeVaultBinary(app: App, vaultPath: string, buffer: ArrayBuffer
 
 export async function saveScreenshot(request: SaveRequest): Promise<SaveOutcome> {
   const { app, settings } = request;
+  const saveMode = resolveSaveMode(settings.saveMode, Platform.isDesktopApp);
   const parsed = parseDataUrl(request.dataUrl);
   const mime = parsed.mime || mimeForFormat(request.format);
   const extension = extensionForMime(mime);
@@ -79,7 +111,8 @@ export async function saveScreenshot(request: SaveRequest): Promise<SaveOutcome>
     parsed.bytes.byteOffset + parsed.bytes.byteLength,
   ) as ArrayBuffer;
 
-  if (settings.saveMode === "system-folder") {
+  if (saveMode === "system-folder") {
+    const { fs, os, path } = loadDesktopNodeModules();
     let folder = settings.systemFolder.trim();
     if (!folder) {
       throw new SaveError("invalid-system-folder");
@@ -105,7 +138,7 @@ export async function saveScreenshot(request: SaveRequest): Promise<SaveOutcome>
     return { filename, mode: "system-folder", absolutePath };
   }
 
-  if (settings.saveMode === "vault-folder") {
+  if (saveMode === "vault-folder") {
     const validation = validateVaultFolder(settings.vaultFolder);
     if (!validation.ok) {
       throw new SaveError("invalid-vault-folder");
